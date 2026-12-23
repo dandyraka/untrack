@@ -75,6 +75,29 @@ async function followOnce(url, fetchImpl, timeoutMs, headers = HEADERS) {
 // Tujuan redirect sampah yang sesekali dikirim threads.com ke non-browser
 const JUNK_URL = /unsupportedbrowser|\/sorry\/|\/login\/?\?|captcha/i;
 
+/**
+ * Cadangan terakhir: threads.com dari IP datacenter sering balas 200 tanpa
+ * redirect. r.jina.ai merender halaman dan menuliskan URL finalnya di baris
+ * "Final URL:".
+ */
+async function resolveViaJina(input, fetchImpl, timeoutMs) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetchImpl(`https://r.jina.ai/${input}`, {
+      method: 'GET',
+      signal: ctrl.signal,
+      headers: { accept: 'text/plain' },
+    });
+    if (!res.ok) return null;
+    const body = await res.text();
+    const m = body.match(/^Final URL:\s*(\S+)/m);
+    return m ? m[1] : null;
+  } catch {
+    return null;
+  } finally { clearTimeout(t); }
+}
+
 export async function resolveShort(input, { fetchImpl = fetch, timeoutMs = TIMEOUT_MS } = {}) {
   const start = new URL(input).toString();
   if (!isShort(start) && !isSharePath(start)) return { url: start, steps: 0 };
@@ -97,5 +120,11 @@ export async function resolveShort(input, { fetchImpl = fetch, timeoutMs = TIMEO
     }
     if (best !== start) break;
   }
+
+  if (best === start) {
+    const jinaUrl = await resolveViaJina(start, fetchImpl, timeoutMs);
+    if (jinaUrl && !JUNK_URL.test(jinaUrl)) return { url: jinaUrl, steps: 1 };
+  }
+
   return { url: best, steps: best === start ? 0 : 1 };
 }
