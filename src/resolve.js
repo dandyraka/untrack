@@ -104,6 +104,7 @@ export async function resolveShort(input, { fetchImpl = fetch, timeoutMs = TIMEO
   if (!isShort(start) && !isSharePath(start)) return { url: start, steps: 0 };
 
   let best = start;
+  const dbg = [];
   for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
     const target = new URL(start);
     if (attempt > 0) target.searchParams.set('_r', String(attempt));
@@ -111,21 +112,23 @@ export async function resolveShort(input, { fetchImpl = fetch, timeoutMs = TIMEO
     // dipakai kalau cara itu gagal (fb.watch butuh UA Chrome).
     const headers = attempt < 3 ? BARE_HEADERS : attempt % 2 ? HEADERS : BARE_HEADERS;
     let finalUrl = await followOnce(target.toString(), fetchImpl, timeoutMs, headers);
+    dbg.push(finalUrl.slice(0, 90));
     const cleaned = new URL(finalUrl);
     if (target.searchParams.has('_r')) cleaned.searchParams.delete('_r');
     finalUrl = cleaned.toString();
     if (finalUrl !== target.toString() && !JUNK_URL.test(finalUrl)) {
       best = finalUrl;
       // sudah sampai di URL konten, berhenti
-      if (!isShort(finalUrl) && !isSharePath(finalUrl)) return { url: finalUrl, steps: 1 };
+      if (!isShort(finalUrl) && !isSharePath(finalUrl)) return { url: finalUrl, steps: 1, dbg };
     }
     if (best !== start) break;
   }
 
   if (best === start) {
     const jinaUrl = await resolveViaJina(start, fetchImpl, JINA_TIMEOUT_MS);
-    if (jinaUrl && !JUNK_URL.test(jinaUrl)) return { url: jinaUrl, steps: 1 };
+    dbg.push('jina:' + String(jinaUrl).slice(0, 90));
+    if (jinaUrl && !JUNK_URL.test(jinaUrl)) return { url: jinaUrl, steps: 1, dbg };
   }
 
-  return { url: best, steps: best === start ? 0 : 1 };
+  return { url: best, steps: best === start ? 0 : 1, dbg };
 }

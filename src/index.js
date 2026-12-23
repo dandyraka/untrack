@@ -27,10 +27,11 @@ export default {
     if (!raw) return json({ ok: false, error: 'url required' }, 400);
     try { new URL(raw); } catch { return json({ ok: false, error: 'invalid url' }, 400); }
 
-    let finalUrl = raw, resolved = false, steps = 0;
+    let finalUrl = raw, resolved = false, steps = 0, dbg = null;
     if (resolve) {
       try {
         const r = await resolveShort(raw);
+        dbg = r.dbg ?? null;
         if (r.url !== raw) { finalUrl = r.url; resolved = true; steps = r.steps; }
       } catch (e) {
         if (/too many hops/.test(e.message)) return json({ ok: false, error: 'resolve too many hops' }, 502);
@@ -40,6 +41,8 @@ export default {
     let out;
     try { out = untrack(finalUrl); }
     catch { return json({ ok: false, error: 'invalid url' }, 400); }
-    return json({ ok: true, url: out.url, input: raw, host: out.host, removed: out.removed, resolved, steps });
+    const body = { ok: true, url: out.url, input: raw, host: out.host, removed: out.removed, resolved, steps };
+    if (new URL(req.url).searchParams.get('debug') === '1') body.dbg = dbg;
+    return json(body);
   },
 };
