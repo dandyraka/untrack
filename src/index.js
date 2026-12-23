@@ -29,13 +29,34 @@ export default {
 
     let finalUrl = raw, resolved = false, steps = 0, dbg = null;
     if (resolve) {
-      try {
-        const r = await resolveShort(raw);
-        dbg = r.dbg ?? null;
-        if (r.url !== raw) { finalUrl = r.url; resolved = true; steps = r.steps; }
-      } catch (e) {
-        if (/too many hops/.test(e.message)) return json({ ok: false, error: 'resolve too many hops' }, 502);
-        // timeout / network: fallback ke URL asli
+      // Hasil resolve yang sukses di-cache 24 jam: sumbernya (threads.com)
+      // sering balas 200 tanpa redirect, jadi link yang sama bisa gagal-sukses
+      // acak. Dengan cache, sekali berhasil = selalu berhasil.
+      const cache = typeof caches !== 'undefined' && caches.default ? caches.default : null;
+      const cacheKey = new Request(`https://cache.internal/resolve?u=${encodeURIComponent(raw)}`, req);
+      const cached = cache ? await cache.match(cacheKey) : null;
+      if (cached) {
+        const hit = await cached.json();
+        finalUrl = hit.url;
+        resolved = true;
+        steps = hit.steps ?? 1;
+      } else {
+        try {
+          const r = await resolveShort(raw);
+          dbg = r.dbg ?? null;
+          if (r.url !== raw) {
+            finalUrl = r.url;
+            resolved = true;
+            steps = r.steps;
+            const put = new Response(JSON.stringify({ url: r.url, steps: r.steps }), {
+              headers: { 'content-type': 'application/json', 'cache-control': 'max-age=86400' },
+            });
+            if (cache) await cache.put(cacheKey, put);
+          }
+        } catch (e) {
+          if (/too many hops/.test(e.message)) return json({ ok: false, error: 'resolve too many hops' }, 502);
+          // timeout / network: fallback ke URL asli
+        }
       }
     }
     let out;
