@@ -75,8 +75,13 @@ export async function resolveShort(input, { fetchImpl = fetch, timeoutMs = TIMEO
   for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
     const target = new URL(start);
     if (attempt > 0) target.searchParams.set('_r', String(attempt));
-    const headers = attempt % 2 === 0 ? BARE_HEADERS : HEADERS;
-    const finalUrl = await followOnce(target.toString(), fetchImpl, timeoutMs, headers);
+    // header polos paling sering dapat 302 dari threads; header browser penuh
+    // dipakai kalau cara itu gagal (fb.watch butuh UA Chrome).
+    const headers = attempt < 3 ? BARE_HEADERS : HEADERS;
+    let finalUrl = await followOnce(target.toString(), fetchImpl, timeoutMs, headers);
+    const cleaned = new URL(finalUrl);
+    if (target.searchParams.has('_r')) cleaned.searchParams.delete('_r');
+    finalUrl = cleaned.toString();
     if (finalUrl !== target.toString() && !JUNK_URL.test(finalUrl)) {
       best = finalUrl;
       // sudah sampai di URL konten, berhenti
