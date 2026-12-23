@@ -57,6 +57,10 @@ export async function resolveShort(input, { fetchImpl = fetch, maxHops = MAX_HOP
       // sebagian host (vt.tiktok.com) cuma redirect di GET
       res = await follow(u.toString(), 'GET', fetchImpl, timeoutMs);
     }
+    if (!(res.status >= 300 && res.status < 400)) {
+      // threads.com share link kadang balas 200 (rate limit) — coba sekali lagi
+      res = await follow(u.toString(), 'GET', fetchImpl, timeoutMs);
+    }
     if (res.status >= 300 && res.status < 400) {
       const loc = res.headers.get('location');
       if (!loc) return { url: u.toString(), steps };
