@@ -1,6 +1,6 @@
 export const HOST_RULES = [
   { match: ['facebook.com', 'fb.watch', 'fb.com'], params: ['mibextid', 'mibextref', 'rdid', 'share_url', 'ref', 'ref_type', '_rdr', 'paipv', 'eav', '__tn__', '__xts__', 'wtsid', 'sfnsn', 'extid'] },
-  { match: ['instagram.com', 'instagr.am'], params: ['igsh', 'igshid', 'cnvx', 'hl', '__coig_restricted', '__coig_logged_in'] },
+  { match: ['instagram.com', 'instagr.am'], params: ['igsh', 'igshid', 'cnvx', 'jplx', 'hl', '__coig_restricted', '__coig_logged_in'] },
   { match: ['tiktok.com'], params: ['_t', '_r', 'is_from_webapp', 'sender_device', 'sender_web_id', 'share_app_id', 'share_link_id', 'checksum', 'u_code', 'preview_pb', 'refer', 'enter_from', 'lang', 'region'] },
   { match: ['twitter.com', 'x.com', 't.co'], params: ['s', 't', 'a', 'lang'] },
   { match: ['youtube.com', 'youtu.be'], params: ['si', 'feature', 'pp'] },

@@ -28,6 +28,12 @@ test('ig: buang igsh hl, simpan img_index', () => {
   assert.equal(r.url, 'https://www.instagram.com/p/ABC123/?img_index=2');
 });
 
+test('ig: buang param jplx (share token reel)', () => {
+  const r = untrack('https://www.instagram.com/reel/DhPXFsFB0S0/?jplx=MWQ1bWVwaXN0NWtmOA==');
+  assert.equal(r.url, 'https://www.instagram.com/reel/DhPXFsFB0S0/');
+  assert.deepEqual(r.removed, ['jplx']);
+});
+
 test('ig: buang param cnvx (share token baru)', () => {
   const r = untrack('https://www.instagram.com/p/DhNF8LeE8kz/?cnvx=MTdmenRmZ2J3d210Ng==');
   assert.equal(r.url, 'https://www.instagram.com/p/DhNF8LeE8kz/');
