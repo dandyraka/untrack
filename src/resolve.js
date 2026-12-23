@@ -31,8 +31,17 @@ async function follow(url, method, fetchImpl, timeoutMs) {
       redirect: 'manual',
       signal: ctrl.signal,
       headers: {
-        'accept': 'text/html,application/xhtml+xml',
+        'accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'accept-language': 'en-US,en;q=0.9',
         'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36',
+        'sec-ch-ua': '"Chromium";v="131","Google Chrome";v="131"',
+        'sec-ch-ua-mobile': '?0',
+        'sec-ch-ua-platform': '"Windows"',
+        'sec-fetch-dest': 'document',
+        'sec-fetch-mode': 'navigate',
+        'sec-fetch-site': 'none',
+        'sec-fetch-user': '?1',
+        'upgrade-insecure-requests': '1',
       },
     });
   } finally { clearTimeout(t); }
