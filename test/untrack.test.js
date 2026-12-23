@@ -1,0 +1,70 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { untrack } from '../src/untrack.js';
+
+test('buang utm_* + fbclid, simpan yang lain', () => {
+  const r = untrack('https://example.com/page?utm_source=x&utm_medium=y&fbclid=z&a=1');
+  assert.deepEqual(r, { url: 'https://example.com/page?a=1', host: 'example.com', removed: ['utm_source', 'utm_medium', 'fbclid'] });
+});
+
+test('URL invalid melempar error', () => {
+  assert.throws(() => untrack('not a url'), /invalid url/);
+});
+
+test('tanpa query -> url sama', () => {
+  const r = untrack('https://example.com/page');
+  assert.equal(r.url, 'https://example.com/page');
+  assert.deepEqual(r.removed, []);
+});
+
+test('fb: buang mibextid, simpan story_fbid & id', () => {
+  const r = untrack('https://www.facebook.com/story.php?story_fbid=123&id=456&mibextid=ZbWKwL&rdid=xyz');
+  assert.equal(r.url, 'https://www.facebook.com/story.php?story_fbid=123&id=456');
+  assert.deepEqual(r.removed, ['mibextid', 'rdid']);
+});
+
+test('ig: buang igsh hl, simpan img_index', () => {
+  const r = untrack('https://www.instagram.com/p/ABC123/?igsh=xyz&hl=en&img_index=2');
+  assert.equal(r.url, 'https://www.instagram.com/p/ABC123/?img_index=2');
+});
+
+test('tiktok: buang _t etc', () => {
+  const r = untrack('https://www.tiktok.com/@user/video/1234567890?_t=8abc&is_from_webapp=1&sender_device=pc');
+  assert.equal(r.url, 'https://www.tiktok.com/@user/video/1234567890');
+});
+
+test('x: buang s & t', () => {
+  const r = untrack('https://x.com/user/status/123?s=20&t=abc');
+  assert.equal(r.url, 'https://x.com/user/status/123');
+});
+
+test('yt: buang si feature, simpan v', () => {
+  const r = untrack('https://www.youtube.com/watch?v=dQw4w9WgXcQ&si=abc&feature=share');
+  assert.equal(r.url, 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+});
+
+test('youtu.be si', () => {
+  assert.equal(untrack('https://youtu.be/dQw4w9WgXcQ?si=abc').url, 'https://youtu.be/dQw4w9WgXcQ');
+});
+
+test('linkedin trk lipi', () => {
+  const r = untrack('https://www.linkedin.com/posts/foo-123?trk=public&lipi=urn%3Ali%3Apage&keep=1');
+  assert.equal(r.url, 'https://www.linkedin.com/posts/foo-123?keep=1');
+});
+
+test('reddit share_id rdt', () => {
+  const r = untrack('https://www.reddit.com/r/x/comments/abc/title/?utm_source=share&share_id=xyz&rdt=1');
+  assert.equal(r.url, 'https://www.reddit.com/r/x/comments/abc/title/');
+});
+
+test('threads xmt slof', () => {
+  assert.equal(untrack('https://www.threads.net/@user/post/abc?xmt=xyz&slof=1').url, 'https://www.threads.net/@user/post/abc');
+});
+
+test('host tak dikenal cuma global', () => {
+  assert.equal(untrack('https://random.site/p?utm_source=a&foo=1&fbclid=z').url, 'https://random.site/p?foo=1');
+});
+
+test('fragment dipertahankan', () => {
+  assert.equal(untrack('https://example.com/p?fbclid=1#sec').url, 'https://example.com/p#sec');
+});

@@ -1,0 +1,48 @@
+export const SHORT_HOSTS = new Set([
+  't.co', 'bit.ly', 'tinyurl.com', 'goo.gl', 'ow.ly', 'buff.ly', 'rb.gy', 'cutt.ly', 's.id',
+  'vt.tiktok.com', 'vm.tiktok.com', 'fb.watch', 'lnkd.in',
+]);
+const MAX_HOPS = 5;
+const TIMEOUT_MS = 4000;
+
+export function isShort(u) {
+  const h = new URL(u).hostname.toLowerCase();
+  for (const d of SHORT_HOSTS) if (h === d || h.endsWith('.' + d)) return true;
+  return false;
+}
+
+async function follow(url, method, fetchImpl, timeoutMs) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    return await fetchImpl(url, {
+      method,
+      redirect: 'manual',
+      signal: ctrl.signal,
+      headers: { 'accept': 'text/html,application/xhtml+xml' },
+    });
+  } finally { clearTimeout(t); }
+}
+
+export async function resolveShort(input, { fetchImpl = fetch, maxHops = MAX_HOPS, timeoutMs = TIMEOUT_MS } = {}) {
+  let u = new URL(input);
+  let steps = 0;
+  if (!isShort(u.toString())) return { url: u.toString(), steps: 0 };
+  while (steps < maxHops) {
+    let res = await follow(u.toString(), 'HEAD', fetchImpl, timeoutMs);
+    if (!(res.status >= 300 && res.status < 400)) {
+      // sebagian host (vt.tiktok.com) cuma redirect di GET
+      res = await follow(u.toString(), 'GET', fetchImpl, timeoutMs);
+    }
+    if (res.status >= 300 && res.status < 400) {
+      const loc = res.headers.get('location');
+      if (!loc) return { url: u.toString(), steps };
+      u = new URL(loc, u);
+      steps++;
+      if (!isShort(u.toString())) return { url: u.toString(), steps };
+      continue;
+    }
+    return { url: u.toString(), steps };
+  }
+  throw new Error('resolve too many hops');
+}
