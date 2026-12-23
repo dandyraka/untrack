@@ -37,12 +37,20 @@ const HEADERS = {
   'upgrade-insecure-requests': '1',
 };
 
+const BARE_HEADERS = {
+  'accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+  'accept-language': 'en-US,en;q=0.9',
+};
+
 /**
  * Follow redirect sampai dapat URL final. Cloudflare Worker tidak selalu
  * menghormati redirect:'manual' (kadang balas 200 body), jadi kita pakai
  * redirect:'follow' dan baca response.url.
+ *
+ * threads.com/share/* balas 200 kalau dikirimi UA Chrome, tapi 302 kalau
+ * tanpa UA — jadi kita coba dua set header bergantian.
  */
-async function followOnce(url, fetchImpl, timeoutMs) {
+async function followOnce(url, fetchImpl, timeoutMs, headers = HEADERS) {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
@@ -50,7 +58,7 @@ async function followOnce(url, fetchImpl, timeoutMs) {
       method: 'GET',
       redirect: 'follow',
       signal: ctrl.signal,
-      headers: HEADERS,
+      headers,
     });
     return res.url || url;
   } finally { clearTimeout(t); }
@@ -64,7 +72,8 @@ export async function resolveShort(input, { fetchImpl = fetch, timeoutMs = TIMEO
   for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
     const target = new URL(start);
     if (attempt > 0) target.searchParams.set('_r', String(attempt));
-    const finalUrl = await followOnce(target.toString(), fetchImpl, timeoutMs);
+    const headers = attempt % 2 === 0 ? HEADERS : BARE_HEADERS;
+    const finalUrl = await followOnce(target.toString(), fetchImpl, timeoutMs, headers);
     if (finalUrl !== target.toString() && finalUrl !== best) {
       best = finalUrl;
       // sudah sampai di URL konten, berhenti
