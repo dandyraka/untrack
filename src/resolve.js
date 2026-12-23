@@ -75,7 +75,7 @@ export async function resolveShort(input, { fetchImpl = fetch, timeoutMs = TIMEO
   for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
     const target = new URL(start);
     if (attempt > 0) target.searchParams.set('_r', String(attempt));
-    const headers = attempt % 2 === 0 ? HEADERS : BARE_HEADERS;
+    const headers = attempt % 2 === 0 ? BARE_HEADERS : HEADERS;
     const finalUrl = await followOnce(target.toString(), fetchImpl, timeoutMs, headers);
     if (finalUrl !== target.toString() && !JUNK_URL.test(finalUrl)) {
       best = finalUrl;
