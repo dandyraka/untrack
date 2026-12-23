@@ -1,3 +1,11 @@
 name = "untrack"
 main = "src/index.js"
 compatibility_date = "2026-01-01"
+
+# Custom domain api.jnckmedia.com butuh token dengan izin:
+#   Zone → DNS → Edit  (hapus record A api yang lama)
+#   Zone → Workers Routes → Edit
+# Setelah itu aktifkan baris di bawah lalu `wrangler deploy`:
+# routes = [
+#   { pattern = "api.jnckmedia.com", custom_domain = true },
+# ]
