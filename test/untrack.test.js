@@ -38,6 +38,12 @@ test('x: buang s & t', () => {
   assert.equal(r.url, 'https://x.com/user/status/123');
 });
 
+test('x: buang param a (share token) juga', () => {
+  const r = untrack('https://x.com/da_n_dy/status/2135504394456379887?a=4zqdHkqdPBG7ktxfRdw&s=20');
+  assert.equal(r.url, 'https://x.com/da_n_dy/status/2135504394456379887');
+  assert.deepEqual(r.removed, ['a', 's']);
+});
+
 test('yt: buang si feature, simpan v', () => {
   const r = untrack('https://www.youtube.com/watch?v=dQw4w9WgXcQ&si=abc&feature=share');
   assert.equal(r.url, 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
