@@ -7,8 +7,9 @@ export const SHORT_HOSTS = new Set([
 const SHARE_PATH_RE = /^\/(share|s)\/[^/]+/;
 const SHARE_HOSTS = ['threads.com', 'threads.net', 'instagram.com'];
 
-const ATTEMPTS = 8;
+const ATTEMPTS = 4;
 const TIMEOUT_MS = 6000;
+const JINA_TIMEOUT_MS = 15000;
 
 export function isShort(u) {
   const h = new URL(u).hostname.toLowerCase();
@@ -122,7 +123,7 @@ export async function resolveShort(input, { fetchImpl = fetch, timeoutMs = TIMEO
   }
 
   if (best === start) {
-    const jinaUrl = await resolveViaJina(start, fetchImpl, timeoutMs);
+    const jinaUrl = await resolveViaJina(start, fetchImpl, JINA_TIMEOUT_MS);
     if (jinaUrl && !JUNK_URL.test(jinaUrl)) return { url: jinaUrl, steps: 1 };
   }
 
