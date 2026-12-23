@@ -11,6 +11,17 @@ export function isShort(u) {
   return false;
 }
 
+// Share link tanpa short host: threads.com/share/<id>, instagram.com/share/...
+const SHARE_PATH_RE = /^\/(share|s)\/[^/]+/;
+const SHARE_HOSTS = ['threads.com', 'threads.net', 'instagram.com'];
+
+export function isSharePath(u) {
+  const parsed = new URL(u);
+  const h = parsed.hostname.toLowerCase();
+  const hostOk = SHARE_HOSTS.some(d => h === d || h.endsWith('.' + d));
+  return hostOk && SHARE_PATH_RE.test(parsed.pathname);
+}
+
 async function follow(url, method, fetchImpl, timeoutMs) {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), timeoutMs);
@@ -30,7 +41,7 @@ async function follow(url, method, fetchImpl, timeoutMs) {
 export async function resolveShort(input, { fetchImpl = fetch, maxHops = MAX_HOPS, timeoutMs = TIMEOUT_MS } = {}) {
   let u = new URL(input);
   let steps = 0;
-  if (!isShort(u.toString())) return { url: u.toString(), steps: 0 };
+  if (!isShort(u.toString()) && !isSharePath(u)) return { url: u.toString(), steps: 0 };
   while (steps < maxHops) {
     let res = await follow(u.toString(), 'HEAD', fetchImpl, timeoutMs);
     if (!(res.status >= 300 && res.status < 400)) {
@@ -42,7 +53,7 @@ export async function resolveShort(input, { fetchImpl = fetch, maxHops = MAX_HOP
       if (!loc) return { url: u.toString(), steps };
       u = new URL(loc, u);
       steps++;
-      if (!isShort(u.toString())) return { url: u.toString(), steps };
+      if (!isShort(u.toString()) && !isSharePath(u)) return { url: u.toString(), steps };
       continue;
     }
     return { url: u.toString(), steps };

@@ -41,3 +41,12 @@ test('SHORT_HOSTS memuat t.co & vt.tiktok.com', () => {
   assert.ok(SHORT_HOSTS.has('vt.tiktok.com'));
   assert.ok(!SHORT_HOSTS.has('youtu.be'));
 });
+
+test('share path threads.com di-resolve ke post', async () => {
+  const f = fakeFetch({
+    'https://www.threads.com/share/GHCRWvEDv': 'https://www.threads.com/@airfnsyh/post/DhRjsA_o5Lz?xmt=abc&slof=1',
+  });
+  const r = await resolveShort('https://www.threads.com/share/GHCRWvEDv', { fetchImpl: f });
+  assert.equal(r.url, 'https://www.threads.com/@airfnsyh/post/DhRjsA_o5Lz?xmt=abc&slof=1');
+  assert.equal(r.steps, 1);
+});

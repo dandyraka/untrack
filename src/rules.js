@@ -6,7 +6,7 @@ export const HOST_RULES = [
   { match: ['youtube.com', 'youtu.be'], params: ['si', 'feature', 'pp'] },
   { match: ['linkedin.com'], params: ['trk', 'trkinfo', 'lipi', 'licu', 'originalsubdomain'] },
   { match: ['reddit.com'], params: ['share_id', 'correlation_id', 'ref', 'ref_source', 'rdt'] },
-  { match: ['threads.net'], params: ['xmt', 'slof', 'hl'] },
+  { match: ['threads.net', 'threads.com'], params: ['xmt', 'slof', 'hl'] },
   { match: ['pinterest.com'], params: ['invite_code', 'sender', 'nic'] },
   { match: ['google.com'], params: ['ved', 'ei', 'sa', 'usg', 'source', 'oq', 'gs_lcp', 'sclient', 'uact'] },
 ];

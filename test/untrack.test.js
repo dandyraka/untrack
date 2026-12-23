@@ -73,6 +73,12 @@ test('threads xmt slof', () => {
   assert.equal(untrack('https://www.threads.net/@user/post/abc?xmt=xyz&slof=1').url, 'https://www.threads.net/@user/post/abc');
 });
 
+test('threads.com xmt slof', () => {
+  const r = untrack('https://www.threads.com/@airfnsyh/post/DhRjsA_o5Lz?xmt=AQG0YtmTmfl0OE6ztN0yNY0vJehYE_ILMHpABM5YDHjmENjSB67CW5g62tAPnokOWNbDy_E&slof=1');
+  assert.equal(r.url, 'https://www.threads.com/@airfnsyh/post/DhRjsA_o5Lz');
+  assert.deepEqual(r.removed, ['xmt', 'slof']);
+});
+
 test('host tak dikenal cuma global', () => {
   assert.equal(untrack('https://random.site/p?utm_source=a&foo=1&fbclid=z').url, 'https://random.site/p?foo=1');
 });
