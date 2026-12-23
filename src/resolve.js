@@ -47,7 +47,7 @@ async function follow(url, method, fetchImpl, timeoutMs) {
   } finally { clearTimeout(t); }
 }
 
-const ATTEMPTS = 4;
+const ATTEMPTS = 8;
 
 export async function resolveShort(input, { fetchImpl = fetch, maxHops = MAX_HOPS, timeoutMs = TIMEOUT_MS } = {}) {
   let u = new URL(input);
@@ -55,10 +55,12 @@ export async function resolveShort(input, { fetchImpl = fetch, maxHops = MAX_HOP
   if (!isShort(u.toString()) && !isSharePath(u)) return { url: u.toString(), steps: 0 };
   while (steps < maxHops) {
     // sebagian host (threads.com dari IP datacenter) sesekali balas 200 tanpa
-    // redirect — ulang beberapa kali sebelum menyerah.
+    // redirect — ulang beberapa kali (pakai cache-buster) sebelum menyerah.
     let res = null;
     for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
-      res = await follow(u.toString(), 'GET', fetchImpl, timeoutMs);
+      const target = new URL(u.toString());
+      if (attempt > 0) target.searchParams.set('_r', String(attempt));
+      res = await follow(target.toString(), 'GET', fetchImpl, timeoutMs);
       if (res.status >= 300 && res.status < 400) break;
     }
     if (res && res.status >= 300 && res.status < 400) {
