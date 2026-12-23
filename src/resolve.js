@@ -64,6 +64,9 @@ async function followOnce(url, fetchImpl, timeoutMs, headers = HEADERS) {
   } finally { clearTimeout(t); }
 }
 
+// Tujuan redirect sampah yang sesekali dikirim threads.com ke non-browser
+const JUNK_URL = /unsupportedbrowser|\/sorry\/|\/login\/?\?|captcha/i;
+
 export async function resolveShort(input, { fetchImpl = fetch, timeoutMs = TIMEOUT_MS } = {}) {
   const start = new URL(input).toString();
   if (!isShort(start) && !isSharePath(start)) return { url: start, steps: 0 };
@@ -74,7 +77,7 @@ export async function resolveShort(input, { fetchImpl = fetch, timeoutMs = TIMEO
     if (attempt > 0) target.searchParams.set('_r', String(attempt));
     const headers = attempt % 2 === 0 ? HEADERS : BARE_HEADERS;
     const finalUrl = await followOnce(target.toString(), fetchImpl, timeoutMs, headers);
-    if (finalUrl !== target.toString() && finalUrl !== best) {
+    if (finalUrl !== target.toString() && !JUNK_URL.test(finalUrl)) {
       best = finalUrl;
       // sudah sampai di URL konten, berhenti
       if (!isShort(finalUrl) && !isSharePath(finalUrl)) return { url: finalUrl, steps: 1 };

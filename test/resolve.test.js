@@ -53,3 +53,10 @@ test('share path threads.com di-resolve ke post', async () => {
   assert.equal(r.url, 'https://www.threads.com/@airfnsyh/post/DhRjsA_o5Lz?xmt=abc&slof=1');
   assert.equal(r.steps, 1);
 });
+
+test('redirect ke halaman unsupportedbrowser dianggap gagal', async () => {
+  const f = fakeFetch({ 'https://www.threads.com/share/GHCRWvEDv': 'https://www.facebook.com/unsupportedbrowser' });
+  const r = await resolveShort('https://www.threads.com/share/GHCRWvEDv', { fetchImpl: f });
+  assert.equal(r.url, 'https://www.threads.com/share/GHCRWvEDv');
+  assert.equal(r.steps, 0);
+});
