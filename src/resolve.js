@@ -90,12 +90,12 @@ async function resolveViaJina(input, fetchImpl, timeoutMs) {
       signal: ctrl.signal,
       headers: { accept: 'text/plain' },
     });
-    if (!res.ok) return null;
+    if (!res.ok) return { error: `status ${res.status}` };
     const body = await res.text();
     const m = body.match(/^Final URL:\s*(\S+)/m);
-    return m ? m[1] : null;
-  } catch {
-    return null;
+    return { url: m ? m[1] : null, len: body.length };
+  } catch (e) {
+    return { error: e.message };
   } finally { clearTimeout(t); }
 }
 
@@ -125,9 +125,9 @@ export async function resolveShort(input, { fetchImpl = fetch, timeoutMs = TIMEO
   }
 
   if (best === start) {
-    const jinaUrl = await resolveViaJina(start, fetchImpl, JINA_TIMEOUT_MS);
-    dbg.push('jina:' + String(jinaUrl).slice(0, 90));
-    if (jinaUrl && !JUNK_URL.test(jinaUrl)) return { url: jinaUrl, steps: 1, dbg };
+    const jina = await resolveViaJina(start, fetchImpl, JINA_TIMEOUT_MS);
+    dbg.push('jina:' + JSON.stringify(jina).slice(0, 120));
+    if (jina.url && !JUNK_URL.test(jina.url)) return { url: jina.url, steps: 1, dbg };
   }
 
   return { url: best, steps: best === start ? 0 : 1, dbg };
