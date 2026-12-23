@@ -43,24 +43,32 @@ const BARE_HEADERS = {
 };
 
 /**
- * Follow redirect sampai dapat URL final. Cloudflare Worker tidak selalu
- * menghormati redirect:'manual' (kadang balas 200 body), jadi kita pakai
- * redirect:'follow' dan baca response.url.
- *
- * threads.com/share/* balas 200 kalau dikirimi UA Chrome, tapi 302 kalau
- * tanpa UA — jadi kita coba dua set header bergantian.
+ * Ambil URL final dengan mengikuti redirect secara manual (baca header
+ * Location). Cloudflare Worker kadang balas 200 walau redirect:'manual',
+ * jadi kalau status bukan 3xx kita pakai response.url sebagai cadangan.
  */
 async function followOnce(url, fetchImpl, timeoutMs, headers = HEADERS) {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
-    const res = await fetchImpl(url, {
-      method: 'GET',
-      redirect: 'follow',
-      signal: ctrl.signal,
-      headers,
-    });
-    return res.url || url;
+    let current = url;
+    for (let hop = 0; hop < 5; hop++) {
+      const res = await fetchImpl(current, {
+        method: 'GET',
+        redirect: 'manual',
+        signal: ctrl.signal,
+        headers,
+      });
+      const loc = res.headers?.get?.('location');
+      if (res.status >= 300 && res.status < 400 && loc) {
+        current = new URL(loc, current).toString();
+        continue;
+      }
+      // bukan redirect: kadang runtime sudah mengikuti redirect sendiri
+      const finalUrl = res.url && res.url !== current ? res.url : current;
+      return finalUrl;
+    }
+    return current;
   } finally { clearTimeout(t); }
 }
 
