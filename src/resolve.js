@@ -7,7 +7,7 @@ export const SHORT_HOSTS = new Set([
 const SHARE_PATH_RE = /^\/(share|s)\/[^/]+/;
 const SHARE_HOSTS = ['threads.com', 'threads.net', 'instagram.com'];
 
-const ATTEMPTS = 5;
+const ATTEMPTS = 8;
 const TIMEOUT_MS = 6000;
 
 export function isShort(u) {
@@ -77,7 +77,7 @@ export async function resolveShort(input, { fetchImpl = fetch, timeoutMs = TIMEO
     if (attempt > 0) target.searchParams.set('_r', String(attempt));
     // header polos paling sering dapat 302 dari threads; header browser penuh
     // dipakai kalau cara itu gagal (fb.watch butuh UA Chrome).
-    const headers = attempt < 3 ? BARE_HEADERS : HEADERS;
+    const headers = attempt < 3 ? BARE_HEADERS : attempt % 2 ? HEADERS : BARE_HEADERS;
     let finalUrl = await followOnce(target.toString(), fetchImpl, timeoutMs, headers);
     const cleaned = new URL(finalUrl);
     if (target.searchParams.has('_r')) cleaned.searchParams.delete('_r');
