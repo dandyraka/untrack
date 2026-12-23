@@ -28,6 +28,12 @@ test('ig: buang igsh hl, simpan img_index', () => {
   assert.equal(r.url, 'https://www.instagram.com/p/ABC123/?img_index=2');
 });
 
+test('ig: buang param cnvx (share token baru)', () => {
+  const r = untrack('https://www.instagram.com/p/DhNF8LeE8kz/?cnvx=MTdmenRmZ2J3d210Ng==');
+  assert.equal(r.url, 'https://www.instagram.com/p/DhNF8LeE8kz/');
+  assert.deepEqual(r.removed, ['cnvx']);
+});
+
 test('tiktok: buang _t etc', () => {
   const r = untrack('https://www.tiktok.com/@user/video/1234567890?_t=8abc&is_from_webapp=1&sender_device=pc');
   assert.equal(r.url, 'https://www.tiktok.com/@user/video/1234567890');
