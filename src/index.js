@@ -33,7 +33,7 @@ export default {
       // sering balas 200 tanpa redirect, jadi link yang sama bisa gagal-sukses
       // acak. Dengan cache, sekali berhasil = selalu berhasil.
       const cache = typeof caches !== 'undefined' && caches.default ? caches.default : null;
-      const cacheKey = new Request(`https://cache.internal/resolve?u=${encodeURIComponent(raw)}`, req);
+      const cacheKey = new Request(`https://cache.internal/resolve?u=${encodeURIComponent(raw)}`);
       const cached = cache ? await cache.match(cacheKey) : null;
       if (cached) {
         const hit = await cached.json();
