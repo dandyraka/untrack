@@ -47,21 +47,21 @@ async function follow(url, method, fetchImpl, timeoutMs) {
   } finally { clearTimeout(t); }
 }
 
+const ATTEMPTS = 4;
+
 export async function resolveShort(input, { fetchImpl = fetch, maxHops = MAX_HOPS, timeoutMs = TIMEOUT_MS } = {}) {
   let u = new URL(input);
   let steps = 0;
   if (!isShort(u.toString()) && !isSharePath(u)) return { url: u.toString(), steps: 0 };
   while (steps < maxHops) {
-    let res = await follow(u.toString(), 'HEAD', fetchImpl, timeoutMs);
-    if (!(res.status >= 300 && res.status < 400)) {
-      // sebagian host (vt.tiktok.com) cuma redirect di GET
+    // sebagian host (threads.com dari IP datacenter) sesekali balas 200 tanpa
+    // redirect — ulang beberapa kali sebelum menyerah.
+    let res = null;
+    for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
       res = await follow(u.toString(), 'GET', fetchImpl, timeoutMs);
+      if (res.status >= 300 && res.status < 400) break;
     }
-    if (!(res.status >= 300 && res.status < 400)) {
-      // threads.com share link kadang balas 200 (rate limit) — coba sekali lagi
-      res = await follow(u.toString(), 'GET', fetchImpl, timeoutMs);
-    }
-    if (res.status >= 300 && res.status < 400) {
+    if (res && res.status >= 300 && res.status < 400) {
       const loc = res.headers.get('location');
       if (!loc) return { url: u.toString(), steps };
       u = new URL(loc, u);
